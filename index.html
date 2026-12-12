@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PixelForge — Image Resizer, Compressor & Enhancer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Cpath d='M8 22l4.5-4.5a2 2 0 012.8 0L20 22m-2-2l1.5-1.5a2 2 0 012.8 0L24 20M18 12h.01M9 24h14a2 2 0 002-2V10a2 2 0 00-2-2H9a2 2 0 00-2 2v12a2 2 0 002 2z' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -680,10 +681,10 @@
     }
 
     function syncDimensionInputs() {
+      dom.unitLabels.forEach(el => (el.textContent = state.unit));
       if (!state.originalImage) return;
       dom.widthInput.value = pxToUnit(state.targetWidthPx, state.unit, state.dpi, state.origWidth);
       dom.heightInput.value = pxToUnit(state.targetHeightPx, state.unit, state.dpi, state.origHeight);
-      dom.unitLabels.forEach(el => (el.textContent = state.unit));
     }
 
     // =========================================================================
@@ -797,7 +798,7 @@
       let inserted = false;
 
       while (offset + 12 <= data.length) {
-        const len = (data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3];
+        const len = ((data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3]) >>> 0;
         const type = String.fromCharCode(data[offset + 4], data[offset + 5], data[offset + 6], data[offset + 7]);
         const chunkEnd = offset + 12 + len;
         if (chunkEnd > data.length) break;
@@ -853,9 +854,6 @@
       let curH = img.naturalHeight;
 
       if (state.hqSmoothing && (curW > w * 2 || curH > h * 2)) {
-        let stepCanvas = document.createElement('canvas');
-        let stepCtx = stepCanvas.getContext('2d');
-
         while (curW * 0.5 > w && curH * 0.5 > h) {
           curW = Math.max(w, Math.round(curW * 0.5));
           curH = Math.max(h, Math.round(curH * 0.5));
