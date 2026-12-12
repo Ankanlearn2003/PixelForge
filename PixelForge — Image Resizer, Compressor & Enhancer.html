@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PixelForge — Image Resizer, Compressor & Enhancer</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for studio feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Checkerboard background for transparent images */
+    .checkerboard {
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(-45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0f172a 75%),
+        linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+
+    /* Sleek range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background: #6366f1;
+      border: 2px solid #e0e7ff;
+      margin-top: -5px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #818cf8;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #334155;
+    }
+    input[type="range"]::-moz-range-thumb {
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background: #6366f1;
+      border: 2px solid #e0e7ff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">PixelForge</h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Client-Side Image Resizer, Compressor & Enhancer</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          100% Local & Private
+        </span>
+        <button id="headerChangeImgBtn" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          Change Image
+        </button>
+        <button id="headerResetBtn" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800/70 hover:bg-slate-800 text-slate-300 border border-slate-700/70 transition cursor-pointer">
+          Reset All
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: Controls Panel -->
+      <aside id="controlsPanel" class="lg:col-span-4 xl:col-span-4 space-y-5 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-1">
+
+        <!-- 1. Dimensions & Units -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-xs font-bold">1</span>
+              Resize & Dimensions
+            </h2>
+            <select id="unitSelect" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="px">Pixels (px)</option>
+              <option value="%">Percent (%)</option>
+              <option value="cm">Centimeters (cm)</option>
+              <option value="mm">Millimeters (mm)</option>
+              <option value="in">Inches (in)</option>
+            </select>
+          </div>
+
+          <!-- Width / Lock / Height -->
+          <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 mb-4">
+            <div>
+              <label for="widthInput" class="block text-xs font-medium text-slate-400 mb-1">Width (<span class="unitLabel">px</span>)</label>
+              <input id="widthInput" type="number" step="any" min="1" placeholder="—" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-40" disabled />
+            </div>
+
+            <button id="aspectLockBtn" title="Lock Aspect Ratio" class="mb-0.5 p-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-600/30 transition cursor-pointer" aria-pressed="true">
+              <!-- Locked icon -->
+              <svg id="lockIconClosed" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <!-- Unlocked icon -->
+              <svg id="lockIconOpen" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+              </svg>
+            </button>
+
+            <div>
+              <label for="heightInput" class="block text-xs font-medium text-slate-400 mb-1">Height (<span class="unitLabel">px</span>)</label>
+              <input id="heightInput" type="number" step="any" min="1" placeholder="—" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-40" disabled />
+            </div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-2">Quick Presets</label>
+            <div class="flex flex-wrap gap-1.5" id="presetButtons">
+              <button data-preset="original" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">Original</button>
+              <button data-preset="ig_square" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">IG 1080×1080</button>
+              <button data-preset="full_hd" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">Full HD 1920×1080</button>
+              <button data-preset="passport" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">Passport 35×45mm</button>
+              <button data-preset="a4" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">A4 @ 300 DPI</button>
+              <button data-preset="half" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">50% Scale</button>
+              <button data-preset="double" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">2× Upscale</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. DPI Metadata Control -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-xs font-bold">2</span>
+              DPI Metadata
+            </h2>
+            <span class="text-[11px] text-slate-400">Embedded in JPEG & PNG</span>
+          </div>
+
+          <div class="flex items-center gap-2 mb-3">
+            <input id="dpiInput" type="number" min="1" max="2400" value="300" class="w-28 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="flex flex-wrap gap-1.5 flex-1">
+              <button data-dpi="72" class="dpi-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">72</button>
+              <button data-dpi="96" class="dpi-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">96</button>
+              <button data-dpi="150" class="dpi-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">150</button>
+              <button data-dpi="300" class="dpi-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white border border-indigo-500 transition cursor-pointer">300</button>
+              <button data-dpi="600" class="dpi-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">600</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Patches binary <code class="text-slate-300">JFIF APP0</code> (JPEG) or <code class="text-slate-300">pHYs</code> with CRC32 (PNG) headers and updates cm/mm/in conversions.
+          </p>
+        </section>
+
+        <!-- 3. Format & Compression -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-xs font-bold">3</span>
+              Format & Compression
+            </h2>
+          </div>
+
+          <!-- Output Format -->
+          <div class="mb-4">
+            <label class="block text-xs font-medium text-slate-400 mb-2">Output Format</label>
+            <div class="grid grid-cols-3 gap-2" id="formatSelector">
+              <button data-format="image/jpeg" class="fmt-btn py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white border border-indigo-500 transition cursor-pointer">JPEG</button>
+              <button data-format="image/webp" class="fmt-btn py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">WebP</button>
+              <button data-format="image/png" class="fmt-btn py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">PNG</button>
+            </div>
+          </div>
+
+          <!-- Compression Mode Toggle -->
+          <div class="mb-4">
+            <div class="grid grid-cols-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
+              <button id="modeQualityBtn" class="py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow transition cursor-pointer">Quality Slider</button>
+              <button id="modeTargetBtn" class="py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer">Target File Size</button>
+            </div>
+          </div>
+
+          <!-- Quality Slider Panel -->
+          <div id="qualityPanel" class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <label for="qualitySlider" class="font-medium text-slate-300">Compression Quality</label>
+              <span id="qualityValue" class="font-semibold text-indigo-400">90%</span>
+            </div>
+            <input id="qualitySlider" type="range" min="1" max="100" value="90" class="w-full" />
+            <p id="pngLosslessHint" class="hidden text-[11px] text-amber-400/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
+              PNG is lossless — the quality slider applies to JPEG and WebP. Switch to Target File Size with auto-downscale to reduce PNG size.
+            </p>
+          </div>
+
+          <!-- Target File Size Panel -->
+          <div id="targetSizePanel" class="hidden space-y-3">
+            <div>
+              <label for="targetSizeInput" class="block text-xs font-medium text-slate-300 mb-1.5">Maximum File Size</label>
+              <div class="flex gap-2">
+                <input id="targetSizeInput" type="number" min="1" step="any" value="200" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <select id="targetSizeUnit" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="KB">KB</option>
+                  <option value="MB">MB</option>
+                </select>
+              </div>
+            </div>
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input id="autoDownscaleToggle" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-950 text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-xs text-slate-300 leading-snug">
+                Allow auto-downscale to meet target size
+                <span class="block text-[11px] text-slate-400">Proportionally reduces dimensions if lowest quality (or PNG) still exceeds target.</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. Image Enhancement -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-xs font-bold">4</span>
+              Image Enhancement
+            </h2>
+            <button id="resetEnhanceBtn" class="text-xs font-medium text-indigo-400 hover:text-indigo-300 transition cursor-pointer">Reset</button>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Sharpness -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="sharpnessSlider" class="text-slate-300 font-medium">Sharpness (Unsharp Mask)</label>
+                <span id="sharpnessVal" class="text-slate-400 font-mono">0</span>
+              </div>
+              <input id="sharpnessSlider" type="range" min="0" max="100" value="0" class="w-full" />
+            </div>
+
+            <!-- Brightness -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="brightnessSlider" class="text-slate-300 font-medium">Brightness</label>
+                <span id="brightnessVal" class="text-slate-400 font-mono">0</span>
+              </div>
+              <input id="brightnessSlider" type="range" min="-50" max="50" value="0" class="w-full" />
+            </div>
+
+            <!-- Contrast -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="contrastSlider" class="text-slate-300 font-medium">Contrast</label>
+                <span id="contrastVal" class="text-slate-400 font-mono">0</span>
+              </div>
+              <input id="contrastSlider" type="range" min="-50" max="50" value="0" class="w-full" />
+            </div>
+
+            <!-- Saturation -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="saturationSlider" class="text-slate-300 font-medium">Saturation</label>
+                <span id="saturationVal" class="text-slate-400 font-mono">0</span>
+              </div>
+              <input id="saturationSlider" type="range" min="-50" max="50" value="0" class="w-full" />
+            </div>
+
+            <!-- High-Quality Smoothing -->
+            <div class="pt-2 border-t border-slate-800">
+              <label class="flex items-center justify-between cursor-pointer select-none">
+                <div>
+                  <span class="text-xs font-medium text-slate-200 block">High-Quality Smoothing</span>
+                  <span class="text-[11px] text-slate-400">Multi-step downscaling for crisp reductions</span>
+                </div>
+                <input id="hqSmoothingToggle" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-950 text-indigo-600 focus:ring-indigo-500" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+      </aside>
+
+      <!-- RIGHT COLUMN: Dropzone, Live Preview & Telemetry -->
+      <section class="lg:col-span-8 xl:col-span-8 flex flex-col gap-4">
+
+        <!-- Hidden File Input -->
+        <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif" class="hidden" />
+
+        <!-- Upload Dropzone (Visible when no image is loaded) -->
+        <div id="dropzone" class="group relative flex flex-col items-center justify-center min-h-[460px] rounded-2xl border-2 border-dashed border-slate-700 hover:border-indigo-500 bg-slate-900/50 hover:bg-slate-900/80 transition-all p-8 text-center cursor-pointer">
+          <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+            <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-1">Drop your image here, or click to browse</h3>
+          <p class="text-sm text-slate-400 max-w-md mb-5">
+            Supports PNG, JPG/JPEG, WebP, BMP, and GIF. All resizing, DPI patching, and compression happen locally in your browser.
+          </p>
+          <span class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition">
+            Select Image
+          </span>
+        </div>
+
+        <!-- Workspace (Visible once an image is loaded) -->
+        <div id="previewWorkspace" class="hidden flex flex-col gap-4">
+
+          <!-- Original Image Info Strip -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-semibold uppercase tracking-wide">Original</span>
+              <span id="origFilename" class="font-medium text-white truncate max-w-[200px] sm:max-w-[280px]">—</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-400">
+              <span>Dims: <strong id="origDims" class="text-slate-200">—</strong></span>
+              <span>Size: <strong id="origSize" class="text-slate-200">—</strong></span>
+              <span>Ratio: <strong id="origRatio" class="text-slate-200">—</strong></span>
+              <span>Format: <strong id="origFormat" class="text-slate-200 uppercase">—</strong></span>
+            </div>
+          </div>
+
+          <!-- Preview Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <!-- View Mode Toggle -->
+            <div class="inline-flex p-1 bg-slate-900 border border-slate-800 rounded-xl">
+              <button id="viewProcessedBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer">
+                Processed View
+              </button>
+              <button id="viewSplitBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">
+                Before / After Split
+              </button>
+            </div>
+
+            <!-- Status / Processing Indicator -->
+            <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">
+              <span id="statusSpinner" class="hidden w-3.5 h-3.5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></span>
+              <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="statusText">Ready</span>
+            </div>
+          </div>
+
+          <!-- Preview Stage -->
+          <div class="relative rounded-2xl border border-slate-800 checkerboard overflow-hidden flex items-center justify-center min-h-[340px] sm:min-h-[440px] max-h-[62vh] select-none">
+
+            <!-- Single Processed Image View -->
+            <img id="processedPreviewImg" alt="Processed preview" class="max-w-full max-h-[60vh] object-contain block" />
+
+            <!-- Before / After Split Slider View -->
+            <div id="splitContainer" class="hidden relative inline-block max-w-full max-h-[60vh] overflow-hidden cursor-ew-resize touch-none">
+              <!-- Base layer: After (Processed) -->
+              <img id="splitAfterImg" alt="After" class="block max-w-full max-h-[60vh] object-contain pointer-events-none select-none" />
+              <!-- Clipped layer: Before (Original) -->
+              <div id="splitBeforeWrapper" class="absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                <img id="splitBeforeImg" alt="Before" class="w-full h-full object-contain pointer-events-none select-none" />
+              </div>
+              <!-- Labels -->
+              <span class="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-slate-950/80 text-white text-[11px] font-semibold backdrop-blur-sm pointer-events-none">Before</span>
+              <span class="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-indigo-600/90 text-white text-[11px] font-semibold backdrop-blur-sm pointer-events-none">After</span>
+              <!-- Divider Line & Handle -->
+              <div id="splitDivider" class="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.8)] pointer-events-none" style="left: 50%;">
+                <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white text-slate-900 shadow-lg flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Live Output Telemetry Bar -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+              <span class="block text-[11px] text-slate-400 mb-0.5">New Dimensions</span>
+              <strong id="outDims" class="text-sm font-semibold text-white">—</strong>
+            </div>
+            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+              <span class="block text-[11px] text-slate-400 mb-0.5">Output DPI</span>
+              <strong id="outDpi" class="text-sm font-semibold text-white">300 DPI</strong>
+            </div>
+            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+              <span class="block text-[11px] text-slate-400 mb-0.5">Output File Size</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <strong id="outSize" class="text-sm font-semibold text-white">—</strong>
+                <span id="outDeltaBadge" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300">—</span>
+              </div>
+            </div>
+            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+              <span class="block text-[11px] text-slate-400 mb-0.5">Format & Details</span>
+              <strong id="outFormat" class="text-sm font-semibold text-white">—</strong>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3">
+            <button id="processBtn" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold border border-slate-700 transition cursor-pointer flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Process / Apply
+            </button>
+            <button id="downloadBtn" class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50" disabled>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Download Image
+            </button>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * PixelForge — Client-Side Image Resizer, Compressor & Enhancer
+     * Pure vanilla JS with binary JPEG JFIF & PNG pHYs DPI patching,
+     * binary search target file size optimization, and canvas convolution sharpening.
+     */
+
+    // =========================================================================
+    // 1. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      originalFile: null,
+      originalImage: null,       // HTMLImageElement
+      originalObjectUrl: null,
+      origWidth: 0,
+      origHeight: 0,
+      origSize: 0,
+      origName: '',
+      origType: '',
+
+      // Target dimensions in pixels (source of truth)
+      targetWidthPx: 0,
+      targetHeightPx: 0,
+      unit: 'px',                // 'px' | '%' | 'cm' | 'mm' | 'in'
+      aspectLocked: true,
+      dpi: 300,
+
+      // Compression & Format
+      format: 'image/jpeg',      // 'image/jpeg' | 'image/webp' | 'image/png'
+      compressionMode: 'quality',// 'quality' | 'target'
+      quality: 90,               // 1 - 100
+      targetSizeValue: 200,
+      targetSizeUnit: 'KB',      // 'KB' | 'MB'
+      autoDownscale: true,
+
+      // Enhancements
+      sharpness: 0,              // 0 to 100
+      brightness: 0,             // -50 to 50
+      contrast: 0,               // -50 to 50
+      saturation: 0,             // -50 to 50
+      hqSmoothing: true,
+
+      // View & Output
+      viewMode: 'processed',     // 'processed' | 'split'
+      splitPercent: 50,
+      outputBlob: null,
+      outputObjectUrl: null,
+      outputWidth: 0,
+      outputHeight: 0,
+      outputQualityUsed: null,
+      isProcessing: false,
+      processToken: 0,           // Cancels stale async runs
+    };
+
+    // =========================================================================
+    // 2. DOM REFERENCES
+    // =========================================================================
+    const dom = {
+      fileInput: document.getElementById('fileInput'),
+      dropzone: document.getElementById('dropzone'),
+      previewWorkspace: document.getElementById('previewWorkspace'),
+      headerChangeImgBtn: document.getElementById('headerChangeImgBtn'),
+      headerResetBtn: document.getElementById('headerResetBtn'),
+
+      // Dimensions
+      unitSelect: document.getElementById('unitSelect'),
+      unitLabels: document.querySelectorAll('.unitLabel'),
+      widthInput: document.getElementById('widthInput'),
+      heightInput: document.getElementById('heightInput'),
+      aspectLockBtn: document.getElementById('aspectLockBtn'),
+      lockIconClosed: document.getElementById('lockIconClosed'),
+      lockIconOpen: document.getElementById('lockIconOpen'),
+      presetButtons: document.querySelectorAll('.preset-btn'),
+
+      // DPI
+      dpiInput: document.getElementById('dpiInput'),
+      dpiButtons: document.querySelectorAll('.dpi-btn'),
+
+      // Format & Compression
+      fmtButtons: document.querySelectorAll('.fmt-btn'),
+      modeQualityBtn: document.getElementById('modeQualityBtn'),
+      modeTargetBtn: document.getElementById('modeTargetBtn'),
+      qualityPanel: document.getElementById('qualityPanel'),
+      targetSizePanel: document.getElementById('targetSizePanel'),
+      qualitySlider: document.getElementById('qualitySlider'),
+      qualityValue: document.getElementById('qualityValue'),
+      pngLosslessHint: document.getElementById('pngLosslessHint'),
+      targetSizeInput: document.getElementById('targetSizeInput'),
+      targetSizeUnit: document.getElementById('targetSizeUnit'),
+      autoDownscaleToggle: document.getElementById('autoDownscaleToggle'),
+
+      // Enhancements
+      resetEnhanceBtn: document.getElementById('resetEnhanceBtn'),
+      sharpnessSlider: document.getElementById('sharpnessSlider'),
+      sharpnessVal: document.getElementById('sharpnessVal'),
+      brightnessSlider: document.getElementById('brightnessSlider'),
+      brightnessVal: document.getElementById('brightnessVal'),
+      contrastSlider: document.getElementById('contrastSlider'),
+      contrastVal: document.getElementById('contrastVal'),
+      saturationSlider: document.getElementById('saturationSlider'),
+      saturationVal: document.getElementById('saturationVal'),
+      hqSmoothingToggle: document.getElementById('hqSmoothingToggle'),
+
+      // Original Info
+      origFilename: document.getElementById('origFilename'),
+      origDims: document.getElementById('origDims'),
+      origSize: document.getElementById('origSize'),
+      origRatio: document.getElementById('origRatio'),
+      origFormat: document.getElementById('origFormat'),
+
+      // Preview & Split
+      viewProcessedBtn: document.getElementById('viewProcessedBtn'),
+      viewSplitBtn: document.getElementById('viewSplitBtn'),
+      processedPreviewImg: document.getElementById('processedPreviewImg'),
+      splitContainer: document.getElementById('splitContainer'),
+      splitAfterImg: document.getElementById('splitAfterImg'),
+      splitBeforeImg: document.getElementById('splitBeforeImg'),
+      splitBeforeWrapper: document.getElementById('splitBeforeWrapper'),
+      splitDivider: document.getElementById('splitDivider'),
+
+      // Telemetry & Actions
+      statusSpinner: document.getElementById('statusSpinner'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      outDims: document.getElementById('outDims'),
+      outDpi: document.getElementById('outDpi'),
+      outSize: document.getElementById('outSize'),
+      outDeltaBadge: document.getElementById('outDeltaBadge'),
+      outFormat: document.getElementById('outFormat'),
+      processBtn: document.getElementById('processBtn'),
+      downloadBtn: document.getElementById('downloadBtn'),
+      toastContainer: document.getElementById('toastContainer'),
+    };
+
+    // =========================================================================
+    // 3. UTILITY HELPERS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-800 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-500/40 text-rose-200',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      dom.toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function gcd(a, b) {
+      return b === 0 ? a : gcd(b, a % b);
+    }
+
+    function formatAspectRatio(w, h) {
+      if (!w || !h) return '—';
+      const d = gcd(w, h);
+      const rw = w / d;
+      const rh = h / d;
+      if (rw > 30 || rh > 30) {
+        return `${(w / h).toFixed(2)}:1`;
+      }
+      return `${rw}:${rh}`;
+    }
+
+    function debounce(fn, delay = 220) {
+      let timer;
+      return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+      };
+    }
+
+    // Unit conversion helpers
+    function pxToUnit(px, unit, dpi, origPx) {
+      switch (unit) {
+        case 'px': return Math.round(px);
+        case '%': return origPx ? Number(((px / origPx) * 100).toFixed(1)) : 100;
+        case 'in': return Number((px / dpi).toFixed(2));
+        case 'cm': return Number(((px / dpi) * 2.54).toFixed(2));
+        case 'mm': return Number(((px / dpi) * 25.4).toFixed(1));
+        default: return Math.round(px);
+      }
+    }
+
+    function unitToPx(val, unit, dpi, origPx) {
+      const n = parseFloat(val);
+      if (isNaN(n) || n <= 0) return 1;
+      switch (unit) {
+        case 'px': return Math.max(1, Math.round(n));
+        case '%': return Math.max(1, Math.round((n / 100) * origPx));
+        case 'in': return Math.max(1, Math.round(n * dpi));
+        case 'cm': return Math.max(1, Math.round((n / 2.54) * dpi));
+        case 'mm': return Math.max(1, Math.round((n / 25.4) * dpi));
+        default: return Math.max(1, Math.round(n));
+      }
+    }
+
+    function syncDimensionInputs() {
+      if (!state.originalImage) return;
+      dom.widthInput.value = pxToUnit(state.targetWidthPx, state.unit, state.dpi, state.origWidth);
+      dom.heightInput.value = pxToUnit(state.targetHeightPx, state.unit, state.dpi, state.origHeight);
+      dom.unitLabels.forEach(el => (el.textContent = state.unit));
+    }
+
+    // =========================================================================
+    // 4. BINARY DPI METADATA PATCHING (JPEG JFIF & PNG pHYs)
+    // =========================================================================
+
+    // Precompute IEEE 802.3 CRC32 table for PNG chunks
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      }
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    /**
+     * Patches or inserts the JFIF APP0 segment in a JPEG Uint8Array with the given DPI.
+     */
+    function patchJpegDpi(data, dpi) {
+      if (data.length < 4 || data[0] !== 0xff || data[1] !== 0xd8) return data;
+      const clampedDpi = Math.max(1, Math.min(65535, Math.round(dpi)));
+
+      // Walk markers to check if JFIF APP0 exists
+      let offset = 2;
+      while (offset + 4 < data.length && data[offset] === 0xff) {
+        const marker = data[offset + 1];
+        if (marker === 0xda || marker === 0xd9) break; // SOS or EOI
+        const segLen = (data[offset + 2] << 8) | data[offset + 3];
+
+        // Check for APP0 (0xE0) with "JFIF\0" identifier
+        if (
+          marker === 0xe0 &&
+          segLen >= 16 &&
+          data[offset + 4] === 0x4a && // J
+          data[offset + 5] === 0x46 && // F
+          data[offset + 6] === 0x49 && // I
+          data[offset + 7] === 0x46 && // F
+          data[offset + 8] === 0x00
+        ) {
+          const out = new Uint8Array(data);
+          out[offset + 11] = 1; // units = 1 (dots per inch)
+          out[offset + 12] = (clampedDpi >> 8) & 0xff;
+          out[offset + 13] = clampedDpi & 0xff;
+          out[offset + 14] = (clampedDpi >> 8) & 0xff;
+          out[offset + 15] = clampedDpi & 0xff;
+          return out;
+        }
+        offset += 2 + segLen;
+      }
+
+      // No JFIF APP0 found — insert a fresh 18-byte JFIF APP0 right after SOI (0xFF 0xD8)
+      const jfif = new Uint8Array([
+        0xff, 0xe0, 0x00, 0x10,             // APP0 marker + length 16
+        0x4a, 0x46, 0x49, 0x46, 0x00,       // "JFIF\0"
+        0x01, 0x01,                         // Version 1.01
+        0x01,                               // Units = 1 (DPI)
+        (clampedDpi >> 8) & 0xff, clampedDpi & 0xff, // Xdensity
+        (clampedDpi >> 8) & 0xff, clampedDpi & 0xff, // Ydensity
+        0x00, 0x00                          // Thumbnail 0x0
+      ]);
+
+      const out = new Uint8Array(data.length + jfif.length);
+      out.set(data.subarray(0, 2), 0);
+      out.set(jfif, 2);
+      out.set(data.subarray(2), 2 + jfif.length);
+      return out;
+    }
+
+    /**
+     * Injects or replaces the pHYs chunk in a PNG Uint8Array with valid IEEE CRC32.
+     */
+    function patchPngDpi(data, dpi) {
+      // Verify 8-byte PNG signature
+      const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+      if (data.length < 33) return data;
+      for (let i = 0; i < 8; i++) {
+        if (data[i] !== sig[i]) return data;
+      }
+
+      const ppm = Math.max(1, Math.round(dpi / 0.0254)); // pixels per meter
+
+      // Build 21-byte pHYs chunk: 4B len (9) + 4B type ("pHYs") + 9B data + 4B CRC
+      const phys = new Uint8Array(21);
+      const view = new DataView(phys.buffer);
+      view.setUint32(0, 9, false);
+      phys[4] = 0x70; // p
+      phys[5] = 0x48; // H
+      phys[6] = 0x59; // Y
+      phys[7] = 0x73; // s
+      view.setUint32(8, ppm, false);  // X pixels per meter
+      view.setUint32(12, ppm, false); // Y pixels per meter
+      phys[16] = 1;                   // Unit specifier = 1 (meter)
+      const checksum = crc32(phys.subarray(4, 17));
+      view.setUint32(17, checksum, false);
+
+      // Walk PNG chunks, replacing existing pHYs or inserting right after IHDR
+      const chunks = [data.subarray(0, 8)];
+      let offset = 8;
+      let inserted = false;
+
+      while (offset + 12 <= data.length) {
+        const len = (data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3];
+        const type = String.fromCharCode(data[offset + 4], data[offset + 5], data[offset + 6], data[offset + 7]);
+        const chunkEnd = offset + 12 + len;
+        if (chunkEnd > data.length) break;
+
+        if (type === 'pHYs') {
+          if (!inserted) {
+            chunks.push(phys);
+            inserted = true;
+          }
+        } else {
+          chunks.push(data.subarray(offset, chunkEnd));
+          if (type === 'IHDR' && !inserted) {
+            chunks.push(phys);
+            inserted = true;
+          }
+        }
+        offset = chunkEnd;
+      }
+
+      const totalLen = chunks.reduce((sum, c) => sum + c.length, 0);
+      const out = new Uint8Array(totalLen);
+      let pos = 0;
+      for (const c of chunks) {
+        out.set(c, pos);
+        pos += c.length;
+      }
+      return out;
+    }
+
+    async function applyDpiMetadata(blob, format, dpi) {
+      if (format !== 'image/jpeg' && format !== 'image/png') return blob;
+      const buf = await blob.arrayBuffer();
+      const uint8 = new Uint8Array(buf);
+      const patched = format === 'image/jpeg' ? patchJpegDpi(uint8, dpi) : patchPngDpi(uint8, dpi);
+      return new Blob([patched], { type: format });
+    }
+
+    // =========================================================================
+    // 5. CANVAS RENDERING, MULTI-STEP SCALING & SHARPENING
+    // =========================================================================
+
+    /**
+     * Renders the source image to a canvas of (targetW x targetH) with optional
+     * multi-step downscaling, CSS filter enhancements, and convolution sharpening.
+     */
+    function renderToCanvas(img, targetW, targetH) {
+      const w = Math.max(1, Math.round(targetW));
+      const h = Math.max(1, Math.round(targetH));
+
+      // Multi-step downscaling for crisp reductions when HQ smoothing is enabled
+      let source = img;
+      let curW = img.naturalWidth;
+      let curH = img.naturalHeight;
+
+      if (state.hqSmoothing && (curW > w * 2 || curH > h * 2)) {
+        let stepCanvas = document.createElement('canvas');
+        let stepCtx = stepCanvas.getContext('2d');
+
+        while (curW * 0.5 > w && curH * 0.5 > h) {
+          curW = Math.max(w, Math.round(curW * 0.5));
+          curH = Math.max(h, Math.round(curH * 0.5));
+          const nextCanvas = document.createElement('canvas');
+          nextCanvas.width = curW;
+          nextCanvas.height = curH;
+          const nextCtx = nextCanvas.getContext('2d');
+          nextCtx.imageSmoothingEnabled = true;
+          nextCtx.imageSmoothingQuality = 'high';
+          nextCtx.drawImage(source, 0, 0, curW, curH);
+          source = nextCanvas;
+        }
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // For JPEG output, fill transparent areas with white background
+      if (state.format === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.imageSmoothingEnabled = state.hqSmoothing;
+      ctx.imageSmoothingQuality = state.hqSmoothing ? 'high' : 'low';
+
+      // Apply Brightness, Contrast, Saturation via hardware-accelerated canvas filter
+      const b = 100 + state.brightness;
+      const c = 100 + state.contrast;
+      const s = 100 + state.saturation;
+      if (b !== 100 || c !== 100 || s !== 100) {
+        ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+      }
+
+      ctx.drawImage(source, 0, 0, w, h);
+      ctx.filter = 'none';
+
+      // Apply 3x3 Unsharp Mask / Sharpening Convolution Kernel if sharpness > 0
+      if (state.sharpness > 0) {
+        applySharpenFilter(ctx, w, h, state.sharpness / 100);
+      }
+
+      return canvas;
+    }
+
+    /**
+     * Fast 3x3 sharpening convolution kernel on Canvas ImageData.
+     * amount in [0, 1] scales the sharpening strength.
+     */
+    function applySharpenFilter(ctx, w, h, amount) {
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const src = imgData.data;
+      const out = new Uint8ClampedArray(src.length);
+
+      // Strength factor: 0 to 1.5
+      const k = amount * 1.5;
+      const center = 1 + 4 * k;
+      const edge = -k;
+
+      for (let y = 0; y < h; y++) {
+        const yUp = y > 0 ? y - 1 : 0;
+        const yDown = y < h - 1 ? y + 1 : h - 1;
+        for (let x = 0; x < w; x++) {
+          const xLeft = x > 0 ? x - 1 : 0;
+          const xRight = x < w - 1 ? x + 1 : w - 1;
+
+          const i = (y * w + x) * 4;
+          const iUp = (yUp * w + x) * 4;
+          const iDown = (yDown * w + x) * 4;
+          const iLeft = (y * w + xLeft) * 4;
+          const iRight = (y * w + xRight) * 4;
+
+          out[i]     = src[i] * center + (src[iUp] + src[iDown] + src[iLeft] + src[iRight]) * edge;
+          out[i + 1] = src[i + 1] * center + (src[iUp + 1] + src[iDown + 1] + src[iLeft + 1] + src[iRight + 1]) * edge;
+          out[i + 2] = src[i + 2] * center + (src[iUp + 2] + src[iDown + 2] + src[iLeft + 2] + src[iRight + 2]) * edge;
+          out[i + 3] = src[i + 3]; // preserve alpha
+        }
+      }
+
+      imgData.data.set(out);
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    function canvasToBlob(canvas, format, quality) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(
+          blob => (blob ? resolve(blob) : reject(new Error('Failed to encode image'))),
+          format,
+          format === 'image/png' ? undefined : quality
+        );
+      });
+    }
+
+    // =========================================================================
+    // 6. CORE PROCESSING PIPELINE (QUALITY & TARGET FILE SIZE BINARY SEARCH)
+    // =========================================================================
+    async function processImage() {
+      if (!state.originalImage) return;
+
+      const token = ++state.processToken;
+      setProcessingUI(true, 'Processing...');
+
+      try {
+        let finalW = Math.max(1, Math.round(state.targetWidthPx));
+        let finalH = Math.max(1, Math.round(state.targetHeightPx));
+        let finalBlob = null;
+        let usedQuality = state.quality;
+
+        if (state.compressionMode === 'quality') {
+          const canvas = renderToCanvas(state.originalImage, finalW, finalH);
+          const rawBlob = await canvasToBlob(canvas, state.format, state.quality / 100);
+          finalBlob = await applyDpiMetadata(rawBlob, state.format, state.dpi);
+        } else {
+          // Target File Size Mode
+          const multiplier = state.targetSizeUnit === 'MB' ? 1024 * 1024 : 1024;
+          const targetBytes = Math.max(1024, Math.round((parseFloat(state.targetSizeValue) || 100) * multiplier));
+
+          setProcessingUI(true, 'Optimizing size...');
+
+          // Step 1: Try binary search on quality at current target dimensions (for JPEG/WebP)
+          const baseCanvas = renderToCanvas(state.originalImage, finalW, finalH);
+
+          if (state.format !== 'image/png') {
+            // Check max quality first
+            let maxBlob = await applyDpiMetadata(await canvasToBlob(baseCanvas, state.format, 1.0), state.format, state.dpi);
+            if (maxBlob.size <= targetBytes) {
+              finalBlob = maxBlob;
+              usedQuality = 100;
+            } else {
+              // Binary search quality in [0.05, 0.99]
+              let low = 0.05, high = 0.99;
+              let bestBlob = null;
+              let bestQ = 5;
+
+              for (let iter = 0; iter < 8; iter++) {
+                if (token !== state.processToken) return;
+                const mid = (low + high) / 2;
+                const candidate = await applyDpiMetadata(
+                  await canvasToBlob(baseCanvas, state.format, mid),
+                  state.format,
+                  state.dpi
+                );
+                if (candidate.size <= targetBytes) {
+                  bestBlob = candidate;
+                  bestQ = Math.round(mid * 100);
+                  low = mid;
+                } else {
+                  high = mid;
+                }
+              }
+
+              if (bestBlob) {
+                finalBlob = bestBlob;
+                usedQuality = bestQ;
+              } else {
+                // Even lowest quality exceeded target
+                finalBlob = await applyDpiMetadata(
+                  await canvasToBlob(baseCanvas, state.format, 0.05),
+                  state.format,
+                  state.dpi
+                );
+                usedQuality = 5;
+              }
+            }
+          } else {
+            // PNG is lossless
+            finalBlob = await applyDpiMetadata(await canvasToBlob(baseCanvas, state.format), state.format, state.dpi);
+            usedQuality = null;
+          }
+
+          // Step 2: If still above targetBytes and auto-downscale is enabled, binary search scale factor
+          if (finalBlob.size > targetBytes && state.autoDownscale) {
+            setProcessingUI(true, 'Auto-downscaling...');
+            const qForScale = state.format === 'image/png' ? undefined : 0.72;
+            let lowS = 0.05, highS = 0.98;
+            let bestScaled = null;
+            let bestW = finalW, bestH = finalH;
+
+            for (let iter = 0; iter < 7; iter++) {
+              if (token !== state.processToken) return;
+              const midS = (lowS + highS) / 2;
+              const sw = Math.max(1, Math.round(finalW * midS));
+              const sh = Math.max(1, Math.round(finalH * midS));
+              const sCanvas = renderToCanvas(state.originalImage, sw, sh);
+              const candidate = await applyDpiMetadata(
+                await canvasToBlob(sCanvas, state.format, qForScale),
+                state.format,
+                state.dpi
+              );
+              if (candidate.size <= targetBytes) {
+                bestScaled = candidate;
+                bestW = sw;
+                bestH = sh;
+                lowS = midS;
+              } else {
+                highS = midS;
+              }
+            }
+
+            if (bestScaled) {
+              finalBlob = bestScaled;
+              finalW = bestW;
+              finalH = bestH;
+              usedQuality = state.format === 'image/png' ? null : 72;
+            }
+          }
+        }
+
+        if (token !== state.processToken) return;
+
+        // Update output state & preview URLs
+        if (state.outputObjectUrl) URL.revokeObjectURL(state.outputObjectUrl);
+        state.outputBlob = finalBlob;
+        state.outputObjectUrl = URL.createObjectURL(finalBlob);
+        state.outputWidth = finalW;
+        state.outputHeight = finalH;
+        state.outputQualityUsed = usedQuality;
+
+        updatePreviewAndTelemetry();
+        setProcessingUI(false, 'Ready');
+      } catch (err) {
+        console.error(err);
+        setProcessingUI(false, 'Error');
+        showToast('Error processing image. Please try again.', 'error');
+      }
+    }
+
+    const debouncedProcess = debounce(processImage, 220);
+
+    function setProcessingUI(isBusy, text) {
+      state.isProcessing = isBusy;
+      dom.statusText.textContent = text;
+      dom.statusSpinner.classList.toggle('hidden', !isBusy);
+      dom.statusDot.classList.toggle('hidden', isBusy);
+      dom.downloadBtn.disabled = isBusy || !state.outputBlob;
+    }
+
+    function updatePreviewAndTelemetry() {
+      if (!state.outputBlob || !state.outputObjectUrl) return;
+
+      dom.processedPreviewImg.src = state.outputObjectUrl;
+      dom.splitAfterImg.src = state.outputObjectUrl;
+      dom.splitBeforeImg.src = state.originalObjectUrl;
+
+      dom.outDims.textContent = `${state.outputWidth} × ${state.outputHeight} px`;
+      dom.outDpi.textContent = `${state.dpi} DPI`;
+      dom.outSize.textContent = formatBytes(state.outputBlob.size);
+
+      // Percentage reduction / increase badge
+      const diff = ((state.outputBlob.size - state.origSize) / state.origSize) * 100;
+      const absDiff = Math.abs(diff).toFixed(1);
+      if (diff <= 0) {
+        dom.outDeltaBadge.textContent = `-${absDiff}%`;
+        dom.outDeltaBadge.className = 'text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20';
+      } else {
+        dom.outDeltaBadge.textContent = `+${absDiff}%`;
+        dom.outDeltaBadge.className = 'text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/20';
+      }
+
+      const fmtLabel = state.format.split('/')[1].toUpperCase();
+      dom.outFormat.textContent = state.outputQualityUsed !== null && state.format !== 'image/png'
+        ? `${fmtLabel} (Q${state.outputQualityUsed}%)`
+        : `${fmtLabel} (Lossless)`;
+
+      dom.downloadBtn.disabled = false;
+    }
+
+    // =========================================================================
+    // 7. FILE LOADING & RESET
+    // =========================================================================
+    function handleFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (PNG, JPG, WebP, BMP, GIF).', 'error');
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        if (state.originalObjectUrl) URL.revokeObjectURL(state.originalObjectUrl);
+
+        state.originalFile = file;
+        state.originalImage = img;
+        state.originalObjectUrl = url;
+        state.origWidth = img.naturalWidth;
+        state.origHeight = img.naturalHeight;
+        state.origSize = file.size;
+        state.origName = file.name;
+        state.origType = file.type;
+
+        state.targetWidthPx = img.naturalWidth;
+        state.targetHeightPx = img.naturalHeight;
+
+        // Update Original Info Strip
+        dom.origFilename.textContent = file.name;
+        dom.origDims.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+        dom.origSize.textContent = formatBytes(file.size);
+        dom.origRatio.textContent = formatAspectRatio(img.naturalWidth, img.naturalHeight);
+        dom.origFormat.textContent = (file.type.split('/')[1] || 'IMG').toUpperCase();
+
+        // Enable controls & show workspace
+        dom.widthInput.disabled = false;
+        dom.heightInput.disabled = false;
+        dom.dropzone.classList.add('hidden');
+        dom.previewWorkspace.classList.remove('hidden');
+        dom.headerChangeImgBtn.classList.remove('hidden');
+        dom.headerResetBtn.classList.remove('hidden');
+
+        syncDimensionInputs();
+        processImage();
+        showToast(`Loaded "${file.name}"`, 'success');
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('Could not read the selected image.', 'error');
+      };
+      img.src = url;
+    }
+
+    function resetAllControls() {
+      if (!state.originalImage) return;
+      state.targetWidthPx = state.origWidth;
+      state.targetHeightPx = state.origHeight;
+      state.unit = 'px';
+      dom.unitSelect.value = 'px';
+      state.aspectLocked = true;
+      updateAspectLockUI();
+      setDpi(300);
+      setFormat('image/jpeg');
+      setCompressionMode('quality');
+      state.quality = 90;
+      dom.qualitySlider.value = 90;
+      dom.qualityValue.textContent = '90%';
+      resetEnhancements(false);
+      syncDimensionInputs();
+      processImage();
+      showToast('All settings reset to defaults.', 'info');
+    }
+
+    // =========================================================================
+    // 8. UI EVENT LISTENERS
+    // =========================================================================
+
+    // Dropzone & File Input
+    dom.dropzone.addEventListener('click', () => dom.fileInput.click());
+    dom.headerChangeImgBtn.addEventListener('click', () => dom.fileInput.click());
+    dom.headerResetBtn.addEventListener('click', resetAllControls);
+
+    dom.fileInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files[0]) {
+        handleFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dom.dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dom.dropzone.classList.add('border-indigo-500', 'bg-indigo-500/10');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dom.dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dom.dropzone.classList.remove('border-indigo-500', 'bg-indigo-500/10');
+      });
+    });
+    dom.dropzone.addEventListener('drop', e => {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Dimensions & Units
+    dom.unitSelect.addEventListener('change', e => {
+      state.unit = e.target.value;
+      syncDimensionInputs();
+    });
+
+    dom.widthInput.addEventListener('input', () => {
+      if (!state.originalImage) return;
+      const newW = unitToPx(dom.widthInput.value, state.unit, state.dpi, state.origWidth);
+      state.targetWidthPx = newW;
+      if (state.aspectLocked) {
+        state.targetHeightPx = Math.max(1, Math.round((newW / state.origWidth) * state.origHeight));
+        dom.heightInput.value = pxToUnit(state.targetHeightPx, state.unit, state.dpi, state.origHeight);
+      }
+      debouncedProcess();
+    });
+
+    dom.heightInput.addEventListener('input', () => {
+      if (!state.originalImage) return;
+      const newH = unitToPx(dom.heightInput.value, state.unit, state.dpi, state.origHeight);
+      state.targetHeightPx = newH;
+      if (state.aspectLocked) {
+        state.targetWidthPx = Math.max(1, Math.round((newH / state.origHeight) * state.origWidth));
+        dom.widthInput.value = pxToUnit(state.targetWidthPx, state.unit, state.dpi, state.origWidth);
+      }
+      debouncedProcess();
+    });
+
+    function updateAspectLockUI() {
+      dom.aspectLockBtn.setAttribute('aria-pressed', String(state.aspectLocked));
+      dom.lockIconClosed.classList.toggle('hidden', !state.aspectLocked);
+      dom.lockIconOpen.classList.toggle('hidden', state.aspectLocked);
+      if (state.aspectLocked) {
+        dom.aspectLockBtn.className = 'mb-0.5 p-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-600/30 transition cursor-pointer';
+      } else {
+        dom.aspectLockBtn.className = 'mb-0.5 p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 hover:bg-slate-700 transition cursor-pointer';
+      }
+    }
+
+    dom.aspectLockBtn.addEventListener('click', () => {
+      state.aspectLocked = !state.aspectLocked;
+      updateAspectLockUI();
+    });
+
+    // Quick Presets
+    dom.presetButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!state.originalImage) {
+          showToast('Upload an image first to apply a preset.', 'info');
+          return;
+        }
+        const preset = btn.dataset.preset;
+        switch (preset) {
+          case 'original':
+            state.targetWidthPx = state.origWidth;
+            state.targetHeightPx = state.origHeight;
+            break;
+          case 'ig_square':
+            state.targetWidthPx = 1080;
+            state.targetHeightPx = 1080;
+            break;
+          case 'full_hd':
+            state.targetWidthPx = 1920;
+            state.targetHeightPx = 1080;
+            break;
+          case 'passport':
+            setDpi(300, false);
+            state.targetWidthPx = Math.round((35 / 25.4) * 300);  // 413 px
+            state.targetHeightPx = Math.round((45 / 25.4) * 300); // 531 px
+            break;
+          case 'a4':
+            setDpi(300, false);
+            state.targetWidthPx = Math.round((210 / 25.4) * 300); // 2480 px
+            state.targetHeightPx = Math.round((297 / 25.4) * 300);// 3508 px
+            break;
+          case 'half':
+            state.targetWidthPx = Math.max(1, Math.round(state.origWidth * 0.5));
+            state.targetHeightPx = Math.max(1, Math.round(state.origHeight * 0.5));
+            break;
+          case 'double':
+            state.targetWidthPx = state.origWidth * 2;
+            state.targetHeightPx = state.origHeight * 2;
+            break;
+        }
+        syncDimensionInputs();
+        processImage();
+      });
+    });
+
+    // DPI Controls
+    function setDpi(val, triggerProcess = true) {
+      const n = Math.max(1, Math.min(2400, parseInt(val, 10) || 72));
+      state.dpi = n;
+      dom.dpiInput.value = n;
+      dom.dpiButtons.forEach(b => {
+        const active = parseInt(b.dataset.dpi, 10) === n;
+        b.className = active
+          ? 'dpi-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white border border-indigo-500 transition cursor-pointer'
+          : 'dpi-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer';
+      });
+      syncDimensionInputs();
+      if (triggerProcess) debouncedProcess();
+    }
+
+    dom.dpiInput.addEventListener('input', e => setDpi(e.target.value));
+    dom.dpiButtons.forEach(btn => btn.addEventListener('click', () => setDpi(btn.dataset.dpi)));
+
+    // Format & Compression Mode
+    function setFormat(fmt) {
+      state.format = fmt;
+      dom.fmtButtons.forEach(b => {
+        const active = b.dataset.format === fmt;
+        b.className = active
+          ? 'fmt-btn py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white border border-indigo-500 transition cursor-pointer'
+          : 'fmt-btn py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer';
+      });
+      dom.pngLosslessHint.classList.toggle('hidden', fmt !== 'image/png');
+      debouncedProcess();
+    }
+
+    dom.fmtButtons.forEach(btn => btn.addEventListener('click', () => setFormat(btn.dataset.format)));
+
+    function setCompressionMode(mode) {
+      state.compressionMode = mode;
+      const isQuality = mode === 'quality';
+      dom.modeQualityBtn.className = isQuality
+        ? 'py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow transition cursor-pointer'
+        : 'py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer';
+      dom.modeTargetBtn.className = !isQuality
+        ? 'py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow transition cursor-pointer'
+        : 'py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer';
+
+      dom.qualityPanel.classList.toggle('hidden', !isQuality);
+      dom.targetSizePanel.classList.toggle('hidden', isQuality);
+      debouncedProcess();
+    }
+
+    dom.modeQualityBtn.addEventListener('click', () => setCompressionMode('quality'));
+    dom.modeTargetBtn.addEventListener('click', () => setCompressionMode('target'));
+
+    dom.qualitySlider.addEventListener('input', e => {
+      state.quality = parseInt(e.target.value, 10);
+      dom.qualityValue.textContent = `${state.quality}%`;
+      debouncedProcess();
+    });
+
+    dom.targetSizeInput.addEventListener('input', e => {
+      state.targetSizeValue = parseFloat(e.target.value) || 100;
+      debouncedProcess();
+    });
+
+    dom.targetSizeUnit.addEventListener('change', e => {
+      state.targetSizeUnit = e.target.value;
+      debouncedProcess();
+    });
+
+    dom.autoDownscaleToggle.addEventListener('change', e => {
+      state.autoDownscale = e.target.checked;
+      debouncedProcess();
+    });
+
+    // Enhancement Sliders
+    function resetEnhancements(trigger = true) {
+      state.sharpness = 0;
+      state.brightness = 0;
+      state.contrast = 0;
+      state.saturation = 0;
+      state.hqSmoothing = true;
+
+      dom.sharpnessSlider.value = 0;  dom.sharpnessVal.textContent = '0';
+      dom.brightnessSlider.value = 0; dom.brightnessVal.textContent = '0';
+      dom.contrastSlider.value = 0;   dom.contrastVal.textContent = '0';
+      dom.saturationSlider.value = 0; dom.saturationVal.textContent = '0';
+      dom.hqSmoothingToggle.checked = true;
+      if (trigger) debouncedProcess();
+    }
+
+    dom.resetEnhanceBtn.addEventListener('click', () => resetEnhancements(true));
+
+    dom.sharpnessSlider.addEventListener('input', e => {
+      state.sharpness = parseInt(e.target.value, 10);
+      dom.sharpnessVal.textContent = state.sharpness;
+      debouncedProcess();
+    });
+    dom.brightnessSlider.addEventListener('input', e => {
+      state.brightness = parseInt(e.target.value, 10);
+      dom.brightnessVal.textContent = state.brightness > 0 ? `+${state.brightness}` : state.brightness;
+      debouncedProcess();
+    });
+    dom.contrastSlider.addEventListener('input', e => {
+      state.contrast = parseInt(e.target.value, 10);
+      dom.contrastVal.textContent = state.contrast > 0 ? `+${state.contrast}` : state.contrast;
+      debouncedProcess();
+    });
+    dom.saturationSlider.addEventListener('input', e => {
+      state.saturation = parseInt(e.target.value, 10);
+      dom.saturationVal.textContent = state.saturation > 0 ? `+${state.saturation}` : state.saturation;
+      debouncedProcess();
+    });
+    dom.hqSmoothingToggle.addEventListener('change', e => {
+      state.hqSmoothing = e.target.checked;
+      debouncedProcess();
+    });
+
+    // View Mode Toggle (Processed vs Before/After Split)
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const isSplit = mode === 'split';
+      dom.viewProcessedBtn.className = !isSplit
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+      dom.viewSplitBtn.className = isSplit
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+
+      dom.processedPreviewImg.classList.toggle('hidden', isSplit);
+      dom.splitContainer.classList.toggle('hidden', !isSplit);
+    }
+
+    dom.viewProcessedBtn.addEventListener('click', () => setViewMode('processed'));
+    dom.viewSplitBtn.addEventListener('click', () => setViewMode('split'));
+
+    // Interactive Before / After Split Slider (Mouse + Touch)
+    let isDraggingSplit = false;
+
+    function updateSplitPosition(clientX) {
+      const rect = dom.splitContainer.getBoundingClientRect();
+      if (!rect.width) return;
+      let pct = ((clientX - rect.left) / rect.width) * 100;
+      pct = Math.max(0, Math.min(100, pct));
+      state.splitPercent = pct;
+      dom.splitBeforeWrapper.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      dom.splitDivider.style.left = `${pct}%`;
+    }
+
+    dom.splitContainer.addEventListener('mousedown', e => {
+      isDraggingSplit = true;
+      updateSplitPosition(e.clientX);
+    });
+    window.addEventListener('mousemove', e => {
+      if (isDraggingSplit) updateSplitPosition(e.clientX);
+    });
+    window.addEventListener('mouseup', () => {
+      isDraggingSplit = false;
+    });
+
+    dom.splitContainer.addEventListener('touchstart', e => {
+      isDraggingSplit = true;
+      if (e.touches[0]) updateSplitPosition(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener('touchmove', e => {
+      if (isDraggingSplit && e.touches[0]) updateSplitPosition(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener('touchend', () => {
+      isDraggingSplit = false;
+    });
+
+    // Process & Download Buttons
+    dom.processBtn.addEventListener('click', () => processImage());
+
+    dom.downloadBtn.addEventListener('click', () => {
+      if (!state.outputBlob || !state.outputObjectUrl) return;
+      const baseName = state.origName.replace(/\.[^/.]+$/, '') || 'image';
+      const extMap = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' };
+      const ext = extMap[state.format] || 'jpg';
+      const filename = `${baseName}_${state.outputWidth}x${state.outputHeight}_${state.dpi}dpi.${ext}`;
+
+      const a = document.createElement('a');
+      a.href = state.outputObjectUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`Downloaded "${filename}"`, 'success');
+    });
+  </script>
+</body>
+</html>
